@@ -4,6 +4,7 @@ import com.google.gson.*;
 import com.mojang.authlib.GameProfile;
 import java.io.*;
 import java.lang.reflect.Method;
+import java.lang.management.ManagementFactory;
 import java.net.*;
 import java.nio.ByteBuffer;
 import java.nio.channels.*;
@@ -66,6 +67,33 @@ public final class AdmissionHook {
   if(!(call(manager,"o") instanceof Number)||!(call(manager,"p") instanceof Number))
    throw new IOException("online/max player count API mismatch");
   return true;
+ }
+
+ public static void writeRuntimeReady(Object manager)throws Exception{
+  Path root=Paths.get(System.getProperty("user.dir",".")).toRealPath();
+  JsonObject config=readObject(root.resolve("listen-server.json"));
+  String serverId=configuredServerId(config,root,true);
+  if(serverId==null)return;
+  if(!securityEnabled(root))throw new IOException("online-mode and white-list must both be true");
+  if(!"true".equals(System.getProperty("temporaryadmission.mixin.applied")))
+   throw new IOException("required server login-gate Mixin was not applied");
+  String runtimeName=ManagementFactory.getRuntimeMXBean().getName();
+  String pidText=runtimeName.split("@",2)[0];
+  long pid;
+  try{pid=Long.parseLong(pidText);}catch(NumberFormatException bad){throw new IOException("could not identify the running JVM PID",bad);}
+  if(pid<=1)throw new IOException("invalid running JVM PID");
+  Path dir=stateDirectory(root);
+  Files.createDirectories(dir);restrictDir(dir);
+  JsonObject marker=new JsonObject();
+  marker.addProperty("schema_version",1);
+  marker.addProperty("server_id",serverId);
+  marker.addProperty("server_root",root.toString());
+  marker.addProperty("pid",pid);
+  marker.addProperty("started_at",Instant.now().toString());
+  marker.addProperty("mixin_applied",true);
+  marker.addProperty("security_verified",true);
+  marker.addProperty("recovery_completed",true);
+  writeAtomicJson(dir.resolve("runtime.json"),marker);
  }
 
  private static String process(Object manager,GameProfile profile,SocketAddress remote,Path root,String serverId)throws Exception{
@@ -254,25 +282,32 @@ public final class AdmissionHook {
   if(uuid==null||username==null)throw new IOException("interrupted reservation lacks authenticated identity");
   Object whitelist=call(manager,"k");
   Path file=whitelistFile(whitelist,root);
-  boolean restored=false;
+  Path backup=null;
   if(backupPath!=null){
-   Path backup=Paths.get(backupPath);
-   if(!backup.isAbsolute()||!root.equals(backup.normalize().getParent())||
-      !backup.getFileName().toString().startsWith("whitelist.json.bak-listen-"))
+   Path candidate=Paths.get(backupPath);
+   if(!candidate.isAbsolute()||!root.equals(candidate.normalize().getParent())||
+      !candidate.getFileName().toString().startsWith("whitelist.json.bak-listen-"))
     throw new IOException("pending reservation backup path is outside the Minecraft whitelist directory");
-   if(Files.exists(backup)){
-    Path realBackup=backup.toRealPath();
-    if(!root.equals(realBackup.getParent())||
-       !realBackup.getFileName().toString().startsWith("whitelist.json.bak-listen-"))
+   if(Files.exists(candidate)){
+    backup=candidate.toRealPath();
+    if(!root.equals(backup.getParent())||
+       !backup.getFileName().toString().startsWith("whitelist.json.bak-listen-"))
      throw new IOException("pending backup resolves outside the Minecraft whitelist directory");
-    restoreBackup(realBackup,file);restored=true;
    }
   }
-  if(!restored)atomicWhitelistRemove(file,uuid);
+  // Recovery must be surgical: a crash may be followed by legitimate offline
+  // whitelist edits. Restoring the entire pre-admission snapshot would erase
+  // those edits. Remove only the interrupted UUID from the current whitelist.
+  atomicWhitelistRemove(file,uuid);
   call(whitelist,"g");
   GameProfile pendingProfile=new GameProfile(UUID.fromString(uuid),username);
   if(Boolean.TRUE.equals(call(whitelist,"a",GameProfile.class,pendingProfile)))
    throw new IOException("interrupted account remains whitelisted after recovery");
+  if(backup!=null){
+   try{Files.deleteIfExists(backup);}catch(Exception cleanupFailure){
+    safeLog(root,"recovery_backup_cleanup_error","Verified recovery backup could not be removed; inspect server-root backup files.");
+   }
+  }
   JsonObject failed=failureRecord(state,pendingProfile,new Source(),"failed","recovered_interrupted_whitelist_transaction");
   JsonArray failures=state.has("failed_admissions")&&state.get("failed_admissions").isJsonArray()
     ?state.getAsJsonArray("failed_admissions"):new JsonArray();

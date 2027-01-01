@@ -363,6 +363,11 @@ def format_status(state):
         print(f"Closed: {state.get('closed_at', 'unknown')} ({state.get('close_reason', 'unknown')})")
 
 
+def emit_json(payload):
+    """Write one compact machine-readable result for management frontends."""
+    print(json.dumps(payload, sort_keys=True, separators=(",", ":")))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="listen",
@@ -375,6 +380,7 @@ def build_parser():
     parser.add_argument("--duration", type=int, default=30, help=f"window duration seconds (1-{MAX_DURATION}; default 30)")
     parser.add_argument("--status", action="store_true", help="show current or last window")
     parser.add_argument("--stop", action="store_true", help="close active window")
+    parser.add_argument("--json", action="store_true", help="emit one JSON object for automation")
     parser.add_argument("--_worker", metavar="SESSION_ID", help=argparse.SUPPRESS)
     return parser
 
@@ -388,29 +394,53 @@ def main(argv=None):
         return worker(args._worker)
     if args.status:
         state = status()
-        print(f"Server root: {server_root()}")
-        print(f"State directory: {paths()[0]}")
-        if state:
-            format_status(state)
+        if args.json:
+            emit_json({
+                "ok": True,
+                "action": "status",
+                "server_root": str(server_root()),
+                "state_dir": str(paths()[0]),
+                "state": state,
+            })
         else:
-            print("No admission window has been created.")
+            print(f"Server root: {server_root()}")
+            print(f"State directory: {paths()[0]}")
+            if state:
+                format_status(state)
+            else:
+                print("No admission window has been created.")
         return 0
     if args.stop:
-        print("Admission window closed." if stop_session() else "No active admission window.")
+        closed = stop_session()
+        if args.json:
+            emit_json({"ok": True, "action": "stop", "closed": closed})
+        else:
+            print("Admission window closed." if closed else "No active admission window.")
         return 0
     try:
         state = start_session(args.count, args.duration, spawn_worker=True)
-        print("Temporary admission window opened.")
-        print(f"Target: {state['target_server']}")
-        print(f"Session: {state['session_id']}")
-        print(f"State directory: {paths()[0]}")
-        print(f"Limit: {state['requested_count']} new authenticated account(s)")
-        print(f"Duration: {args.duration} seconds")
-        print("Safety check: confirm the server startup log reports the required admission Mixin applied.")
-        print("Use --status for countdown or --stop to close early.")
+        if args.json:
+            emit_json({
+                "ok": True,
+                "action": "start",
+                "state_dir": str(paths()[0]),
+                "state": state,
+            })
+        else:
+            print("Temporary admission window opened.")
+            print(f"Target: {state['target_server']}")
+            print(f"Session: {state['session_id']}")
+            print(f"State directory: {paths()[0]}")
+            print(f"Limit: {state['requested_count']} new authenticated account(s)")
+            print(f"Duration: {args.duration} seconds")
+            print("Safety check: confirm the server startup log reports the required admission Mixin applied.")
+            print("Use --status for countdown or --stop to close early.")
         return 0
     except (ValueError, RuntimeError, OSError) as exc:
-        print(f"listen: {exc}", file=sys.stderr)
+        if args.json:
+            emit_json({"ok": False, "error": str(exc)})
+        else:
+            print(f"listen: {exc}", file=sys.stderr)
         return 2
 
 

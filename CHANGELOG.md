@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased — Security and compatibility review
+
+- Make interrupted-admission recovery surgical: remove only the pending UUID from the current whitelist so later legitimate edits are preserved.
+- Remove obsolete recovery backups only after the recovered whitelist has been reloaded and verified.
+- Add a regression case proving recovery preserves unrelated whitelist entries.
+- Add a private, atomic, JVM-PID-bound runtime readiness marker after the required Mixin, online-mode/whitelist validation and crash recovery succeed.
+- Add a Java harness scenario proving readiness is refused without the Mixin and the marker contains the correct server identity, root, PID and validation attestations.
+- Add a JSON CLI contract for status/start/stop and structured errors so management frontends do not parse human-readable output.
+- Document verified versus candidate game versions/loaders and the separate adapter architecture required for expansion.
+- Clarify that the admission window expires, but successful vanilla whitelist membership remains until an operator removes it.
+- Add a focused threat-model and residual-risk review.
+
 ## 0.2.0-rc.2 — Durable rollback and final runtime verification
 
 - Force the whitelist rollback copy and its parent directory before committing the backup pointer to session state.

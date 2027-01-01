@@ -2,7 +2,9 @@
 
 A server-side temporary admission window for legacy **Minecraft Forge 1.7.10** servers.
 
-Temporary Admission allows an operator to open a short, bounded window during which a limited number of new, fully authenticated Minecraft accounts can be added to the server's existing vanilla whitelist. It does not replace Minecraft authentication, disable the whitelist, grant operator permissions, or require a client-side mod.
+Temporary Admission allows an operator to open a short, bounded window during which a limited number of new, fully authenticated Minecraft accounts can be added to the server's existing vanilla whitelist. **The window is temporary; an admitted account remains on the vanilla whitelist after the window closes until an operator removes it.** It does not replace Minecraft authentication, disable the whitelist, grant operator permissions, or require a client-side mod.
+
+See the [Compatibility Matrix](COMPATIBILITY-MATRIX.md) for verified and candidate game versions/loaders, and the [Security Review](SECURITY-REVIEW.md) for the threat model, residual risks and current hardening work.
 
 **Status: experimental.** The runtime has been end-to-end tested on GTNH 2.9.0 / Forge 10.13.4.1614 / Crucible 1.7.10. Other Forge 1.7.10 modpacks are intended targets but must be validated in a disposable instance before production use.
 
@@ -111,10 +113,13 @@ Options:
 - `--duration SECONDS`: admission window duration (default 30, maximum 3600).
 - `--status`: show the current/last window and resolved state directory.
 - `--stop`: close the active window.
+- `--json`: emit one compact JSON object for management frontends; human-readable output remains the default.
 - `--server-root PATH`: server instance directory (default: current working directory).
 - `--state-dir PATH`: custom shared state directory; must match the JVM property if one is set.
 
 Opening a window creates a background heartbeat worker. If that worker dies, the server fails closed for new admissions after five seconds. Existing whitelist members and operators continue through vanilla logic.
+
+When enabled, successful startup validation writes a private `.temporary-admission/runtime.json` marker only after the required login Mixin is confirmed, online-mode/whitelist and runtime APIs are checked, and interrupted-admission recovery completes. The marker includes the canonical server root, configured server ID and JVM PID. Crucible verifies that the PID is still a Java process with the expected server-root working directory before enabling its Open Window control; stale or mismatched markers are rejected.
 
 ## Build from source
 
@@ -136,9 +141,9 @@ Optional explicit dependency variables:
 
 The build compiles the live Mixin-based mod and runs:
 - Raw obfuscated and SRG bytecode compatibility harnesses (test-only; the old transformer is not shipped in the runtime JAR).
-- 20 Java admission/recovery scenarios.
+- 21 Java admission/recovery/runtime-marker scenarios.
 - Raw shipped-jar and SRG mapping reflection checks.
-- 15 Python CLI tests.
+- 17 Python CLI tests and 6 source-security regression tests.
 - Static Mixin registration, priority and vanilla-client compatibility checks.
 
 ## Compatibility and release notes
