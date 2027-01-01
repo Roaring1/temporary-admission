@@ -288,7 +288,11 @@ public final class AdmissionHook {
  private static Path createWhitelistBackup(Path path)throws Exception{
   String stamp=Instant.now().toString().replace(":","").replace(".","")+"-"+UUID.randomUUID().toString().substring(0,8);
   Path backup=path.resolveSibling("whitelist.json.bak-listen-"+stamp);
-  Files.copy(path,backup,StandardCopyOption.COPY_ATTRIBUTES);copyPermissions(path,backup);return backup;
+  Files.copy(path,backup,StandardCopyOption.COPY_ATTRIBUTES);
+  copyPermissions(path,backup);
+  forceFile(backup);
+  forceDirectory(path.getParent()); // persist the rollback copy before its path is committed to session.json
+  return backup;
  }
 
  private static void setReservationBackup(JsonObject state,String uuid,String backupPath)throws IOException{
@@ -339,7 +343,7 @@ public final class AdmissionHook {
 
  private static void restoreBackup(Path backup,Path destination)throws Exception{
   Path tmp=Files.createTempFile(destination.getParent(),".whitelist-rollback-",".tmp");
-  try{Files.copy(backup,tmp,StandardCopyOption.REPLACE_EXISTING);copyPermissions(backup,tmp);readArray(tmp);atomicMove(tmp,destination);}
+  try{Files.copy(backup,tmp,StandardCopyOption.REPLACE_EXISTING);copyPermissions(backup,tmp);readArray(tmp);forceFile(tmp);atomicMove(tmp,destination);}
   finally{Files.deleteIfExists(tmp);}
  }
  private static void writeAtomicJson(Path path,JsonObject data)throws Exception{
@@ -352,6 +356,14 @@ public final class AdmissionHook {
   try(FileChannel c=FileChannel.open(path,StandardOpenOption.WRITE,StandardOpenOption.TRUNCATE_EXISTING)){
    ByteBuffer b=ByteBuffer.wrap(bytes);while(b.hasRemaining())c.write(b);c.force(true);
   }
+ }
+ private static void forceFile(Path path)throws IOException{
+  try(FileChannel channel=FileChannel.open(path,StandardOpenOption.WRITE)){channel.force(true);}
+ }
+ private static void forceDirectory(Path directory)throws IOException{
+  if(System.getProperty("os.name","").toLowerCase(Locale.ROOT).contains("win"))return;
+  try(FileChannel channel=FileChannel.open(directory,StandardOpenOption.READ)){channel.force(true);}
+  catch(UnsupportedOperationException ignored){}
  }
  private static void atomicMove(Path from,Path to)throws Exception{
   try{

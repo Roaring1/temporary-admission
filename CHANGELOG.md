@@ -1,6 +1,12 @@
 # Changelog
 
-## 0.2.0 — Generic Forge 1.7.10 release candidate
+## 0.2.0-rc.2 — Durable rollback and final runtime verification
+
+- Force the whitelist rollback copy and its parent directory before committing the backup pointer to session state.
+- Force restored whitelist bytes before atomic replacement during rollback/recovery.
+- Repeated real authenticated staging admission and closed-window vanilla denial against the fsync-hardened JAR.
+
+## 0.2.0-rc.1 — Generic Forge 1.7.10 release candidate
 
 - Removed fixed GTNH server identity and desktop filesystem defaults.
 - Moved runtime code to a neutral Minecraft admission package.

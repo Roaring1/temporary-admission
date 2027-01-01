@@ -30,6 +30,7 @@
 7. **Restore permissions:** restored backup permissions are applied after copying the backup contents.
 8. **Dead runtime code:** the old ASM transformer is excluded from the shipped JAR and remains only in the test harness.
 9. **Test resource leak:** the Java backup test now closes its `Files.list` stream.
+10. **Crash-consistency gap:** rollback backups were copied before the session pointer was written, but the copied bytes and directory entry were not explicitly forced to stable storage. The code now fsyncs the backup file and parent directory before recording its path; restored whitelist bytes are also forced before atomic replacement. Windows skips unsupported directory fsync while still forcing file data.
 
 ## Final regression run
 
