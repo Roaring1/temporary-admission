@@ -38,7 +38,7 @@ The login hook runs after online authentication and after the vanilla player-ban
 - Admission is based on the authenticated `GameProfile`, not a client-supplied username alone.
 - A count limit is 1–50 accounts; duration is 1–3600 seconds.
 - The CLI refuses to open a window unless the instance config is enabled and both required server properties are true.
-- State and JSONL audit files are stored in the server instance's `.temporary-admission/` directory by default. POSIX systems use 0700 directories and 0600 files. Windows uses the server account's inherited filesystem ACLs.
+- State and JSONL audit files are stored in the server instance's `.temporary-admission/` directory by default. POSIX systems use 0700 directories and 0600 files. Windows currently relies on inherited filesystem ACLs; ensure the server root and `.temporary-admission/` are restricted to the server account because the CLI does not configure Windows ACLs itself.
 - Successful transactions remove their temporary whitelist backup. Failed transactions retain recovery material if rollback is uncertain.
 - The mod does not change firewall rules, routing, DNS, proxy configuration, router settings or WAN exposure.
 
@@ -88,7 +88,7 @@ Do not use different state directories for the server and CLI.
 
 ## Operator CLI
 
-Requires Python 3.9+ and runs on Linux and Windows. Run from the server root or pass `--server-root` explicitly.
+Requires Python 3.9+. The CLI includes Linux and Windows locking/worker implementations; the Windows path has not yet been exercised on a Windows host. Run from the server root or pass `--server-root` explicitly.
 
 Linux:
 
