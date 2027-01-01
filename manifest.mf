@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+FMLCorePlugin: net.roaring.minecraft.admission.AdmissionLoadingPlugin
+FMLCorePluginContainsFMLMod: true
+ForceLoadAsMod: true

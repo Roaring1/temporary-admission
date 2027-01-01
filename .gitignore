@@ -1,0 +1,14 @@
+/build/
+__pycache__/
+*.py[cod]
+*.class
+*.log
+.temporary-admission/
+listen-server.json
+trusted-proxy-cidrs.json
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db

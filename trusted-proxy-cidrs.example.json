@@ -1,0 +1,8 @@
+{
+  "provider": "example-proxy-provider",
+  "verified_on": "YYYY-MM-DD",
+  "ranges": [
+    "192.0.2.0/24"
+  ],
+  "notes": "Example only. Replace with freshly verified official IPv4 ranges for your proxy provider. Proxy Protocol must be understood and configured correctly before interpreting peer addresses. Never treat a proxy peer IP as a player IP."
+}

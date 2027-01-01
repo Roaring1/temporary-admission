@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.roaring.minecraft.admission.mixin",
+  "plugin": "net.roaring.minecraft.admission.AdmissionMixinPlugin",
+  "compatibilityLevel": "JAVA_8",
+  "server": [
+    "AdmissionLoginMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

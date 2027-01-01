@@ -1,0 +1,6 @@
+{
+  "server_id": "my-minecraft-server",
+  "server_root": ".",
+  "enabled": false,
+  "notes": "Copy to listen-server.json in this server instance. Set enabled true only after installing the server mod and confirming online-mode=true and white-list=true."
+}
