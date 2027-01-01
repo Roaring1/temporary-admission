@@ -1,11 +1,14 @@
 import datetime as dt
 import importlib.util
+import io
 import json
 import os
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
+from unittest.mock import patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "bin" / "listen"
 listen = SourceFileLoader("temporary_admission_cli", str(SCRIPT)).load_module()
@@ -141,6 +144,61 @@ class ListenCliTests(unittest.TestCase):
             self.now + dt.timedelta(seconds=1),
         )
         self.assertEqual(state["close_reason"], "invalid_timer_state")
+
+    def test_json_status_contract(self):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = listen.main([
+                "--server-root", str(self.root), "--status", "--json",
+            ])
+        payload = json.loads(output.getvalue())
+        self.assertEqual(result, 0)
+        self.assertEqual(payload["ok"], True)
+        self.assertEqual(payload["action"], "status")
+        self.assertEqual(Path(payload["server_root"]), self.root.resolve())
+        self.assertEqual(Path(payload["state_dir"]), self.root / ".temporary-admission")
+        self.assertIsNone(payload["state"])
+
+    def test_json_start_stop_and_error_contract(self):
+        sample = {
+            "status": "active",
+            "session_id": "sample-session",
+            "target_server": "public-test-server",
+            "requested_count": 2,
+        }
+        output = io.StringIO()
+        with patch.object(listen, "start_session", return_value=sample):
+            with redirect_stdout(output):
+                result = listen.main([
+                    "--server-root", str(self.root), "--count", "2",
+                    "--duration", "45", "--json",
+                ])
+        self.assertEqual(result, 0)
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["action"], "start")
+        self.assertEqual(payload["state"], sample)
+
+        output = io.StringIO()
+        with patch.object(listen, "stop_session", return_value=True):
+            with redirect_stdout(output):
+                result = listen.main([
+                    "--server-root", str(self.root), "--stop", "--json",
+                ])
+        self.assertEqual(result, 0)
+        self.assertEqual(json.loads(output.getvalue()), {
+            "ok": True, "action": "stop", "closed": True,
+        })
+
+        output = io.StringIO()
+        with patch.object(listen, "start_session", side_effect=ValueError("disabled")):
+            with redirect_stdout(output):
+                result = listen.main([
+                    "--server-root", str(self.root), "--json",
+                ])
+        self.assertEqual(result, 2)
+        self.assertEqual(json.loads(output.getvalue()), {
+            "ok": False, "error": "disabled",
+        })
 
     def test_instance_state_isolation(self):
         first_state = listen.start_session(1, 30, self.now)
