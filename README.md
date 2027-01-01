@@ -113,10 +113,13 @@ Options:
 - `--duration SECONDS`: admission window duration (default 30, maximum 3600).
 - `--status`: show the current/last window and resolved state directory.
 - `--stop`: close the active window.
+- `--json`: emit one compact JSON object for management frontends; human-readable output remains the default.
 - `--server-root PATH`: server instance directory (default: current working directory).
 - `--state-dir PATH`: custom shared state directory; must match the JVM property if one is set.
 
 Opening a window creates a background heartbeat worker. If that worker dies, the server fails closed for new admissions after five seconds. Existing whitelist members and operators continue through vanilla logic.
+
+When enabled, successful startup validation writes a private `.temporary-admission/runtime.json` marker only after the required login Mixin is confirmed, online-mode/whitelist and runtime APIs are checked, and interrupted-admission recovery completes. The marker includes the canonical server root, configured server ID and JVM PID. Crucible verifies that the PID is still a Java process with the expected server-root working directory before enabling its Open Window control; stale or mismatched markers are rejected.
 
 ## Build from source
 
@@ -138,9 +141,9 @@ Optional explicit dependency variables:
 
 The build compiles the live Mixin-based mod and runs:
 - Raw obfuscated and SRG bytecode compatibility harnesses (test-only; the old transformer is not shipped in the runtime JAR).
-- 20 Java admission/recovery scenarios.
+- 21 Java admission/recovery/runtime-marker scenarios.
 - Raw shipped-jar and SRG mapping reflection checks.
-- 15 Python CLI tests.
+- 17 Python CLI tests and 6 source-security regression tests.
 - Static Mixin registration, priority and vanilla-client compatibility checks.
 
 ## Compatibility and release notes

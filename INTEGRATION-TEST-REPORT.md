@@ -34,8 +34,11 @@
 
 ## Final regression run
 
-- Python CLI tests: **15/15 passed**.
-- Java admission/recovery scenarios: **20 passed**.
+- Python CLI tests: **17/17 passed**, including the JSON automation contract.
+- Source-security regression tests: **6/6 passed**.
+- Java admission/recovery/runtime-marker scenarios: **21 passed**.
+- Disposable live Forge/Crucible startup wrote the runtime marker; Crucible's independent PID/cwd verifier accepted the live JVM.
+- The exact CLI vendored by Crucible successfully returned JSON status, opened a one-account/30-second staging window, reported it active, stopped it, and reported it closed.
 - Raw obfuscated and SRG bytecode harnesses: passed.
 - Shipped Minecraft 1.7.10 API reflection: passed.
 - Runtime SRG mapping checks: passed.

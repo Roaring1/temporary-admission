@@ -54,6 +54,7 @@ public final class AdmissionHookHarness {
  }
  public static void main(String[]args)throws Exception{
   testRuntimeApiValidation();
+  testPidBoundRuntimeReadyMarker();
   testNewAccountAdmissionAndAudit();
   testJsonlRecordFormatting();
   testHookErrorLogsToConfiguredStateDir();
@@ -73,7 +74,7 @@ public final class AdmissionHookHarness {
   testStartupRecoveryRestoresPendingWhitelistBackup();
   testStartupRecoveryWorksWhenConfigWasRemoved();
   testStartupRecoveryRemovesPendingUuidWhenBackupMissing();
-  System.out.println("PASS: 20 AdmissionHook runtime harness scenarios.");
+  System.out.println("PASS: 21 AdmissionHook runtime harness scenarios.");
  }
  private static Env env(int count)throws Exception{
   Env e=new Env();e.root=Files.createTempDirectory("temporary-admission-server-");e.dir=Files.createTempDirectory("temporary-admission-state-");
@@ -100,6 +101,25 @@ public final class AdmissionHookHarness {
  }
  private static GameProfile profile(String name){return new GameProfile(UUID.randomUUID(),name);}
  private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
+ private static void testPidBoundRuntimeReadyMarker()throws Exception{
+  Env e=env(1);
+  System.setProperty("temporaryadmission.stateDir",e.root.resolve(".temporary-admission").toString());
+  System.clearProperty("temporaryadmission.mixin.applied");
+  boolean rejected=false;
+  try{AdmissionHook.writeRuntimeReady(e.manager);}catch(Exception expected){rejected=true;}
+  check(rejected,"runtime marker must refuse to publish without the required Mixin");
+  System.setProperty("temporaryadmission.mixin.applied","true");
+  AdmissionHook.writeRuntimeReady(e.manager);
+  Path marker=e.root.resolve(".temporary-admission/runtime.json");
+  check(Files.isRegularFile(marker),"runtime-ready marker was not written");
+  JsonObject data=new JsonParser().parse(new String(Files.readAllBytes(marker),StandardCharsets.UTF_8)).getAsJsonObject();
+  check("test-server".equals(data.get("server_id").getAsString()),"runtime marker server identity mismatch");
+  check(e.root.toRealPath().toString().equals(data.get("server_root").getAsString()),"runtime marker server root mismatch");
+  check(data.get("pid").getAsLong()>1,"runtime marker PID is invalid");
+  check(data.get("mixin_applied").getAsBoolean(),"runtime marker did not attest Mixin application");
+  check(data.get("security_verified").getAsBoolean(),"runtime marker did not attest authentication security");
+  check(data.get("recovery_completed").getAsBoolean(),"runtime marker did not attest recovery completion");
+ }
  private static void testRuntimeApiValidation()throws Exception{
   Env e=env(1);
   check(AdmissionHook.validateRuntime(e.manager),"runtime API validation should pass for the exact expected method surface");

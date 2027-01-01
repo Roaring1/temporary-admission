@@ -55,14 +55,19 @@ The published SHA-256 checksum detects accidental or malicious artifact changes 
 - Rollback backup is forced before its pointer is committed to session state.
 - Whitelist and state writes use temporary files and atomic replacement; non-atomic replacement is refused.
 - A required Mixin is configured with `require=1`; startup validation checks that it applied.
+- A private, atomic `.temporary-admission/runtime.json` marker is written only after Mixin application, online-mode/whitelist validation and startup recovery succeed. It binds the marker to the configured server ID, canonical root and actual JVM PID.
+- Crucible verifies that the marker PID is a live Java process whose working directory is the exact server root; stale, symlinked, mismatched or incomplete markers are rejected.
+- The CLI offers an opt-in JSON contract for status/start/stop; human-readable output remains the default.
 - Vanilla clients are accepted; no client-side mod handshake is required.
 - No RCON, remote HTTP administration, telemetry, firewall or routing changes are implemented.
 - Proxy CIDRs classify the observed peer only; the record explicitly says this is not player IP or firewall approval.
 
 ## Test evidence on the security-hardening branch
 
-- Python CLI suite: 15/15 passed.
-- Java admission/recovery harness: 20 scenarios passed after the recovery change.
+- Python CLI suite: 17/17 passed.
+- Source-security regression suite: 6/6 passed.
+- Java admission/recovery/runtime-marker harness: 21 scenarios passed.
+- A disposable live Forge/Crucible startup wrote a private runtime marker with the expected server root, configured ID, JVM PID and validation attestations; Crucible's PID/cwd validator accepted it.
 - Raw obfuscated and SRG bytecode harnesses passed.
 - Forge 1.7.10 API/SRG mapping reflection checks passed.
 - Mixin registration, target, priority and vanilla-client metadata checks passed.

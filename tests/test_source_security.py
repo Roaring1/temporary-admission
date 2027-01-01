@@ -45,6 +45,18 @@ class RuntimeSecuritySourceTests(unittest.TestCase):
     def test_vanilla_clients_remain_supported(self):
         self.assertIn('acceptableRemoteVersions="*"', MOD)
 
+    def test_pid_bound_runtime_marker_follows_validation_and_recovery(self):
+        self.assertIn("Required server login-gate Mixin was not applied.", MOD)
+        self.assertLess(
+            MOD.index("AdmissionHook.recoverPendingAtStartup(manager)"),
+            MOD.index("AdmissionHook.writeRuntimeReady(manager)"),
+        )
+        body = method_body(HOOK, "public static void writeRuntimeReady(")
+        self.assertIn("temporaryadmission.mixin.applied", body)
+        self.assertIn('dir.resolve("runtime.json")', body)
+        self.assertIn("ManagementFactory.getRuntimeMXBean()", body)
+        self.assertIn('marker.addProperty("security_verified",true)', body)
+
     def test_compatibility_and_threat_model_docs_exist(self):
         self.assertTrue((ROOT / "COMPATIBILITY-MATRIX.md").is_file())
         self.assertTrue((ROOT / "SECURITY-REVIEW.md").is_file())

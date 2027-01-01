@@ -4,6 +4,7 @@ import com.google.gson.*;
 import com.mojang.authlib.GameProfile;
 import java.io.*;
 import java.lang.reflect.Method;
+import java.lang.management.ManagementFactory;
 import java.net.*;
 import java.nio.ByteBuffer;
 import java.nio.channels.*;
@@ -66,6 +67,33 @@ public final class AdmissionHook {
   if(!(call(manager,"o") instanceof Number)||!(call(manager,"p") instanceof Number))
    throw new IOException("online/max player count API mismatch");
   return true;
+ }
+
+ public static void writeRuntimeReady(Object manager)throws Exception{
+  Path root=Paths.get(System.getProperty("user.dir",".")).toRealPath();
+  JsonObject config=readObject(root.resolve("listen-server.json"));
+  String serverId=configuredServerId(config,root,true);
+  if(serverId==null)return;
+  if(!securityEnabled(root))throw new IOException("online-mode and white-list must both be true");
+  if(!"true".equals(System.getProperty("temporaryadmission.mixin.applied")))
+   throw new IOException("required server login-gate Mixin was not applied");
+  String runtimeName=ManagementFactory.getRuntimeMXBean().getName();
+  String pidText=runtimeName.split("@",2)[0];
+  long pid;
+  try{pid=Long.parseLong(pidText);}catch(NumberFormatException bad){throw new IOException("could not identify the running JVM PID",bad);}
+  if(pid<=1)throw new IOException("invalid running JVM PID");
+  Path dir=stateDirectory(root);
+  Files.createDirectories(dir);restrictDir(dir);
+  JsonObject marker=new JsonObject();
+  marker.addProperty("schema_version",1);
+  marker.addProperty("server_id",serverId);
+  marker.addProperty("server_root",root.toString());
+  marker.addProperty("pid",pid);
+  marker.addProperty("started_at",Instant.now().toString());
+  marker.addProperty("mixin_applied",true);
+  marker.addProperty("security_verified",true);
+  marker.addProperty("recovery_completed",true);
+  writeAtomicJson(dir.resolve("runtime.json"),marker);
  }
 
  private static String process(Object manager,GameProfile profile,SocketAddress remote,Path root,String serverId)throws Exception{

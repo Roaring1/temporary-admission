@@ -24,3 +24,4 @@ Include:
 - Never treat audit CIDRs as firewall policy.
 - Do not use RCON or alter network/firewall configuration.
 - Test crash recovery and rollback on a disposable copy before production.
+- The runtime-ready marker is written only after the required Mixin, security configuration, runtime API and recovery checks pass; management clients must bind it to the live JVM PID and canonical server root.

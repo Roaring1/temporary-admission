@@ -15,6 +15,9 @@ public final class AdmissionMod {
                 throw new IllegalStateException("Required server login-gate Mixin was not applied.");
             }
             AdmissionHook.recoverPendingAtStartup(manager);
+            if (enabled) {
+                AdmissionHook.writeRuntimeReady(manager);
+            }
         } catch (Throwable failure) {
             throw new RuntimeException(
                 "Temporary admission startup validation/recovery failed; refusing server startup.",
