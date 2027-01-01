@@ -259,6 +259,8 @@ public final class AdmissionHookHarness {
   Files.copy(e.whitelist,backup);
   JsonArray current=new JsonArray();JsonObject item=new JsonObject();
   item.addProperty("uuid",p.getId().toString());item.addProperty("name",p.getName());current.add(item);
+  GameProfile unrelated=profile("KeepAfterCrash");JsonObject preserved=new JsonObject();
+  preserved.addProperty("uuid",unrelated.getId().toString());preserved.addProperty("name",unrelated.getName());current.add(preserved);
   Files.write(e.whitelist,new Gson().toJson(current).getBytes(StandardCharsets.UTF_8));
   e.manager=new FakeManager(e.whitelist.toFile());
   JsonObject state=readState(e);JsonObject reservation=new JsonObject();
@@ -267,7 +269,11 @@ public final class AdmissionHookHarness {
   state.getAsJsonArray("reservations").add(reservation);
   Files.write(e.state,new Gson().toJson(state).getBytes(StandardCharsets.UTF_8));
   AdmissionHook.recoverPendingAtStartup(e.manager);
-  check(readWhitelist(e).size()==0,"startup recovery did not restore whitelist backup");
+  JsonArray recoveredWhitelist=readWhitelist(e);
+  check(recoveredWhitelist.size()==1,"startup recovery must preserve unrelated whitelist entries");
+  check(unrelated.getId().toString().equals(recoveredWhitelist.get(0).getAsJsonObject().get("uuid").getAsString()),
+    "startup recovery erased a legitimate whitelist edit made after the crash");
+  check(!Files.exists(backup),"verified obsolete recovery backup was not cleaned up");
   check(!e.manager.k().a(p),"manager still has interrupted UUID after recovery");
   JsonObject recovered=readState(e);
   check("closed".equals(recovered.get("status").getAsString()),"recovered session should close");

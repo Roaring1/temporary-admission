@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Security and compatibility review
+
+- Make interrupted-admission recovery surgical: remove only the pending UUID from the current whitelist so later legitimate edits are preserved.
+- Remove obsolete recovery backups only after the recovered whitelist has been reloaded and verified.
+- Add a regression case proving recovery preserves unrelated whitelist entries.
+- Document verified versus candidate game versions/loaders and the separate adapter architecture required for expansion.
+- Clarify that the admission window expires, but successful vanilla whitelist membership remains until an operator removes it.
+- Add a focused threat-model and residual-risk review.
+
 ## 0.2.0-rc.2 — Durable rollback and final runtime verification
 
 - Force the whitelist rollback copy and its parent directory before committing the backup pointer to session state.

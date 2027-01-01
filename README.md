@@ -2,7 +2,9 @@
 
 A server-side temporary admission window for legacy **Minecraft Forge 1.7.10** servers.
 
-Temporary Admission allows an operator to open a short, bounded window during which a limited number of new, fully authenticated Minecraft accounts can be added to the server's existing vanilla whitelist. It does not replace Minecraft authentication, disable the whitelist, grant operator permissions, or require a client-side mod.
+Temporary Admission allows an operator to open a short, bounded window during which a limited number of new, fully authenticated Minecraft accounts can be added to the server's existing vanilla whitelist. **The window is temporary; an admitted account remains on the vanilla whitelist after the window closes until an operator removes it.** It does not replace Minecraft authentication, disable the whitelist, grant operator permissions, or require a client-side mod.
+
+See the [Compatibility Matrix](COMPATIBILITY-MATRIX.md) for verified and candidate game versions/loaders, and the [Security Review](SECURITY-REVIEW.md) for the threat model, residual risks and current hardening work.
 
 **Status: experimental.** The runtime has been end-to-end tested on GTNH 2.9.0 / Forge 10.13.4.1614 / Crucible 1.7.10. Other Forge 1.7.10 modpacks are intended targets but must be validated in a disposable instance before production use.
 

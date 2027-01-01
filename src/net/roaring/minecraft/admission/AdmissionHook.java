@@ -254,25 +254,32 @@ public final class AdmissionHook {
   if(uuid==null||username==null)throw new IOException("interrupted reservation lacks authenticated identity");
   Object whitelist=call(manager,"k");
   Path file=whitelistFile(whitelist,root);
-  boolean restored=false;
+  Path backup=null;
   if(backupPath!=null){
-   Path backup=Paths.get(backupPath);
-   if(!backup.isAbsolute()||!root.equals(backup.normalize().getParent())||
-      !backup.getFileName().toString().startsWith("whitelist.json.bak-listen-"))
+   Path candidate=Paths.get(backupPath);
+   if(!candidate.isAbsolute()||!root.equals(candidate.normalize().getParent())||
+      !candidate.getFileName().toString().startsWith("whitelist.json.bak-listen-"))
     throw new IOException("pending reservation backup path is outside the Minecraft whitelist directory");
-   if(Files.exists(backup)){
-    Path realBackup=backup.toRealPath();
-    if(!root.equals(realBackup.getParent())||
-       !realBackup.getFileName().toString().startsWith("whitelist.json.bak-listen-"))
+   if(Files.exists(candidate)){
+    backup=candidate.toRealPath();
+    if(!root.equals(backup.getParent())||
+       !backup.getFileName().toString().startsWith("whitelist.json.bak-listen-"))
      throw new IOException("pending backup resolves outside the Minecraft whitelist directory");
-    restoreBackup(realBackup,file);restored=true;
    }
   }
-  if(!restored)atomicWhitelistRemove(file,uuid);
+  // Recovery must be surgical: a crash may be followed by legitimate offline
+  // whitelist edits. Restoring the entire pre-admission snapshot would erase
+  // those edits. Remove only the interrupted UUID from the current whitelist.
+  atomicWhitelistRemove(file,uuid);
   call(whitelist,"g");
   GameProfile pendingProfile=new GameProfile(UUID.fromString(uuid),username);
   if(Boolean.TRUE.equals(call(whitelist,"a",GameProfile.class,pendingProfile)))
    throw new IOException("interrupted account remains whitelisted after recovery");
+  if(backup!=null){
+   try{Files.deleteIfExists(backup);}catch(Exception cleanupFailure){
+    safeLog(root,"recovery_backup_cleanup_error","Verified recovery backup could not be removed; inspect server-root backup files.");
+   }
+  }
   JsonObject failed=failureRecord(state,pendingProfile,new Source(),"failed","recovered_interrupted_whitelist_transaction");
   JsonArray failures=state.has("failed_admissions")&&state.get("failed_admissions").isJsonArray()
     ?state.getAsJsonArray("failed_admissions"):new JsonArray();
