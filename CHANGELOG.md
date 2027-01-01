@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Security and compatibility review
+## 0.2.0-rc.3 — Recovery hardening and management integration
 
 - Make interrupted-admission recovery surgical: remove only the pending UUID from the current whitelist so later legitimate edits are preserved.
 - Remove obsolete recovery backups only after the recovered whitelist has been reloaded and verified.
