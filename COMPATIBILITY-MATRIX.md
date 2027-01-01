@@ -46,10 +46,19 @@ Prioritize by ecosystem usefulness and ability to validate a real server runtime
 1. **Forge 1.20.1** — a widely used modern Forge line; separate adapter and build.
 2. **NeoForge 1.21.1** — modern NeoForge line; separate loader adapter.
 3. **Fabric 1.21.1** — server-side login integration; verify exact authentication and whitelist ordering before implementation.
-4. **Paper 1.21.1** — plugin adapter only if a pre-login hook can safely interpose before the built-in whitelist decision. Do not assume a normal post-login event can do this.
+4. **Paper 1.21.6+** — a plugin adapter can evaluate Paper's newer connection-validation event, but it must preserve the native whitelist, bans and capacity checks. Do not blindly call its `allow()` method.
 5. **Forge 1.12.2 and 1.16.5** — legacy modpack lines with meaningful installed-base coverage.
 6. **Minecraft 26.x** — later target after the 1.21 adapters and toolchain are stable.
 7. **Velocity** — optional proxy-side adapter, only with a separately reviewed trusted-forwarding model and backend isolation.
+
+### Login-gate API findings that affect adapter design
+
+- **Fabric 1.21.1:** Fabric API exposes `ServerLoginConnectionEvents.INIT`, `QUERY_START` and `DISCONNECT`. These are connection-stage callbacks, not a documented post-authentication/pre-whitelist allow/deny API carrying the authenticated profile. A modern Fabric adapter must prove the precise login-stage ordering and will likely need a version-pinned mixin at the native whitelist decision rather than assuming the generic connection events are sufficient. See the [Fabric API login events](https://maven.fabricmc.net/docs/fabric-api-0.115.6+1.21.1/net/fabricmc/fabric/api/networking/v1/ServerLoginConnectionEvents.html).
+- **NeoForge 1.21.1:** `PlayerNegotiationEvent` exposes a `GameProfile` and lets listeners enqueue work before login proceeds, but its documented API is a negotiation/work barrier, not a direct allow/deny decision. The adapter must verify the event's position relative to authentication, bans and whitelist checks; it must not treat this event alone as a completed admission gate. See [PlayerNegotiationEvent](https://aldak.netlify.app/javadoc/1.21.1-21.1.x/net/neoforged/neoforge/event/entity/player/playernegotiationevent).
+- **Paper 1.21.6+:** Paper documents `PlayerConnectionValidateLoginEvent` as a connection-validation event and deprecates `PlayerLoginEvent` in favor of it. However, `allow()` explicitly skips *any login validation checks*. A safe adapter must not use it as a blanket whitelist bypass; it must selectively identify a whitelist-only rejection or use a different pre-check integration while preserving bans, server-full checks and all other native validation. See [PlayerConnectionValidateLoginEvent](https://jd.papermc.io/paper/1.21.11/io/papermc/paper/event/connection/PlayerConnectionValidateLoginEvent.html) and [PlayerLoginEvent deprecation guidance](https://jd.papermc.io/paper/1.21.11/org/bukkit/event/player/PlayerLoginEvent.html).
+- **Modern Forge:** the event bus provides broad mod events, but the generic event documentation does not establish a safe authenticated pre-whitelist hook. A dedicated, mapping-pinned login gate and a real server integration test are required. See [Forge 1.20.1 events](https://docs.minecraftforge.net/en/1.20.1/concepts/events/).
+
+These API observations are architectural leads only. None of these candidate adapters is implemented or runtime-tested in this repository yet.
 
 The exact game, loader, loader build, Java runtime, mappings, Mixin/API versions and server distribution must be pinned per adapter. Forge and NeoForge are distinct targets; a Forge JAR is not automatically a NeoForge JAR. Fabric and Quilt also need explicit validation rather than assumed compatibility.
 
