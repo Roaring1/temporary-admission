@@ -119,7 +119,7 @@ Options:
 
 Opening a window creates a background heartbeat worker. If that worker dies, the server fails closed for new admissions after five seconds. Existing whitelist members and operators continue through vanilla logic.
 
-When enabled, successful startup validation writes a private `.temporary-admission/runtime.json` marker only after the required login Mixin is confirmed, online-mode/whitelist and runtime APIs are checked, and interrupted-admission recovery completes. The marker includes the canonical server root, configured server ID and JVM PID. Crucible verifies that the PID is still a Java process with the expected server-root working directory before enabling its Open Window control; stale or mismatched markers are rejected.
+When enabled, successful startup validation writes a private `.temporary-admission/runtime.json` marker only after the required login Mixin is confirmed, online-mode/whitelist and runtime APIs are checked, and interrupted-admission recovery completes. The marker includes the canonical server root, configured server ID, JVM PID and JVM start timestamp. Crucible cross-checks that timestamp against Linux /proc start ticks to reject PID reuse. Crucible verifies that the PID is still a Java process with the expected server-root working directory before enabling its Open Window control; stale or mismatched markers are rejected.
 
 ## Build from source
 

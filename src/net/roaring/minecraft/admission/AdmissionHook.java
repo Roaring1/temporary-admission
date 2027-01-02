@@ -89,6 +89,7 @@ public final class AdmissionHook {
   marker.addProperty("server_id",serverId);
   marker.addProperty("server_root",root.toString());
   marker.addProperty("pid",pid);
+  marker.addProperty("jvm_started_at_ms",ManagementFactory.getRuntimeMXBean().getStartTime());
   marker.addProperty("started_at",Instant.now().toString());
   marker.addProperty("mixin_applied",true);
   marker.addProperty("security_verified",true);

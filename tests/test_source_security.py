@@ -55,6 +55,7 @@ class RuntimeSecuritySourceTests(unittest.TestCase):
         self.assertIn("temporaryadmission.mixin.applied", body)
         self.assertIn('dir.resolve("runtime.json")', body)
         self.assertIn("ManagementFactory.getRuntimeMXBean()", body)
+        self.assertIn('marker.addProperty("jvm_started_at_ms",ManagementFactory.getRuntimeMXBean().getStartTime())', body)
         self.assertIn('marker.addProperty("security_verified",true)', body)
 
     def test_compatibility_and_threat_model_docs_exist(self):

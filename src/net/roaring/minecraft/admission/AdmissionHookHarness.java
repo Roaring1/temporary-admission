@@ -116,6 +116,8 @@ public final class AdmissionHookHarness {
   check("test-server".equals(data.get("server_id").getAsString()),"runtime marker server identity mismatch");
   check(e.root.toRealPath().toString().equals(data.get("server_root").getAsString()),"runtime marker server root mismatch");
   check(data.get("pid").getAsLong()>1,"runtime marker PID is invalid");
+  check(data.get("jvm_started_at_ms").getAsLong()==java.lang.management.ManagementFactory.getRuntimeMXBean().getStartTime(),
+    "runtime marker JVM start timestamp mismatch");
   check(data.get("mixin_applied").getAsBoolean(),"runtime marker did not attest Mixin application");
   check(data.get("security_verified").getAsBoolean(),"runtime marker did not attest authentication security");
   check(data.get("recovery_completed").getAsBoolean(),"runtime marker did not attest recovery completion");
